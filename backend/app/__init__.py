@@ -23,10 +23,14 @@ def create_app(config_name=None):
     from app.api.forecast import forecast_bp
     from app.api.routing import routing_bp
     from app.api.health import health_bp
+    from app.api.mock_data import mock_bp
+    from app.api.triage import triage_bp
     
     app.register_blueprint(forecast_bp, url_prefix='/api')
     app.register_blueprint(routing_bp, url_prefix='/api')
     app.register_blueprint(health_bp, url_prefix='/api')
+    app.register_blueprint(mock_bp, url_prefix='/api')
+    app.register_blueprint(triage_bp, url_prefix='/api')
     
     # Initialize services
     from app.services.firebase_admin import initialize_firebase
@@ -35,9 +39,9 @@ def create_app(config_name=None):
     try:
         initialize_firebase()
         initialize_supabase()
-        print("✅ Firebase and Supabase services initialized successfully")
+        print("INFO: Firebase and Supabase services initialized successfully")
     except Exception as e:
-        print(f"⚠️ Warning: Service initialization failed: {e}")
+        print(f"WARNING: Service initialization failed: {e}")
     
     @app.after_request
     def after_request(response):

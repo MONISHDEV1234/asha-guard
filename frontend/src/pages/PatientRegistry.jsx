@@ -9,7 +9,9 @@ import {
   Download, 
   Upload,
   AlertTriangle,
-  CheckCircle
+  CheckCircle,
+  Activity,
+  BrainCircuit
 } from 'lucide-react';
 
 const PatientRegistry = () => {
@@ -22,6 +24,8 @@ const PatientRegistry = () => {
   const [showAddForm, setShowAddForm] = useState(false);
   const [loading, setLoading] = useState(false);
   const [filterPriority, setFilterPriority] = useState('all');
+  const [evaluatingML, setEvaluatingML] = useState(false);
+  const [mlConfidence, setMlConfidence] = useState(null);
   
   const [newPatient, setNewPatient] = useState({
     name: '',
@@ -30,6 +34,9 @@ const PatientRegistry = () => {
     phone: '',
     address: '',
     priority: 'medium',
+    heart_rate: '',
+    spo2: '',
+    symptom_severity: '',
     medical_needs: [],
     notes: ''
   });
@@ -187,9 +194,50 @@ const PatientRegistry = () => {
       phone: '',
       address: '',
       priority: 'medium',
+      heart_rate: '',
+      spo2: '',
+      symptom_severity: '',
       medical_needs: [],
       notes: ''
     });
+    setMlConfidence(null);
+  };
+
+  const evaluateTriageWithAI = async () => {
+    if (!newPatient.age || !newPatient.heart_rate || !newPatient.spo2 || !newPatient.symptom_severity) {
+      alert("Please fill out Age, Heart Rate, SpO2, and Symptom Severity to use AI Evaluation.");
+      return;
+    }
+    
+    setEvaluatingML(true);
+    try {
+      const response = await fetch('/api/ml/predict-triage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          age: Number(newPatient.age),
+          heart_rate: Number(newPatient.heart_rate),
+          spo2: Number(newPatient.spo2),
+          symptom_severity: Number(newPatient.symptom_severity)
+        })
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        setNewPatient(prev => ({
+          ...prev,
+          priority: result.priority.toLowerCase()
+        }));
+        setMlConfidence(result.confidence);
+      } else {
+        alert("AI Evaluation failed. Please set priority manually.");
+      }
+    } catch (error) {
+      console.error("ML Error:", error);
+      alert("Could not connect to AI Engine.");
+    } finally {
+      setEvaluatingML(false);
+    }
   };
 
   const getPriorityColor = (priority) => {
@@ -467,11 +515,67 @@ const PatientRegistry = () => {
                 </div>
                 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">Priority</label>
+                  <label className="block text-sm font-medium text-gray-700">Vitals & Symptoms (For AI Triage)</label>
+                  <div className="mt-1 grid grid-cols-3 gap-4">
+                    <div>
+                      <input
+                        type="number"
+                        placeholder="Heart Rate (BPM)"
+                        value={newPatient.heart_rate}
+                        onChange={(e) => setNewPatient({...newPatient, heart_rate: e.target.value})}
+                        className="block w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <input
+                        type="number"
+                        placeholder="SpO2 (%)"
+                        value={newPatient.spo2}
+                        onChange={(e) => setNewPatient({...newPatient, spo2: e.target.value})}
+                        className="block w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <input
+                        type="number"
+                        step="0.1"
+                        placeholder="Severity (1-10)"
+                        value={newPatient.symptom_severity}
+                        onChange={(e) => setNewPatient({...newPatient, symptom_severity: e.target.value})}
+                        className="block w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                      />
+                    </div>
+                  </div>
+                  
+                  <div className="mt-2 flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={evaluateTriageWithAI}
+                      disabled={evaluatingML}
+                      className="flex items-center px-3 py-1.5 bg-indigo-50 text-indigo-700 rounded-md text-sm font-medium hover:bg-indigo-100 border border-indigo-200 transition-colors"
+                    >
+                      <BrainCircuit className="h-4 w-4 mr-1.5" />
+                      {evaluatingML ? 'Evaluating...' : 'AI Evaluate Triage'}
+                    </button>
+                    {mlConfidence !== null && (
+                      <span className="text-xs text-green-600 font-medium">
+                        AI Confidence: {(mlConfidence * 100).toFixed(1)}%
+                      </span>
+                    )}
+                  </div>
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Calculated Priority</label>
                   <select
                     value={newPatient.priority}
-                    onChange={(e) => setNewPatient({...newPatient, priority: e.target.value})}
-                    className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    onChange={(e) => {
+                      setNewPatient({...newPatient, priority: e.target.value});
+                      setMlConfidence(null); // Reset confidence if manually changed
+                    }}
+                    className={`mt-1 block w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+                      mlConfidence ? 'bg-indigo-50 border-indigo-300' : 'border-gray-300'
+                    }`}
                   >
                     <option value="low">Low</option>
                     <option value="medium">Medium</option>

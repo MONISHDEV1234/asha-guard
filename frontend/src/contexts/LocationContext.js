@@ -267,6 +267,7 @@ export const LocationProvider = ({ children }) => {
     try {
       // Import dynamically to avoid circular dependency
       const { useOffline } = await import('./OfflineContext');
+      // eslint-disable-next-line react-hooks/rules-of-hooks
       const { addToSyncQueue } = useOffline();
       
       await addToSyncQueue({

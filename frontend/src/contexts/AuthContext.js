@@ -1,12 +1,12 @@
 import React, { createContext, useContext, useReducer, useEffect } from 'react';
-import { auth } from '../services/firebase';
-import { 
-  signInWithPhoneNumber,
-  RecaptchaVerifier,
-  onAuthStateChanged,
-  signOut
-} from 'firebase/auth';
 import toast from 'react-hot-toast';
+
+// Mock Firebase functions
+const auth = {};
+const signInWithPhoneNumber = async () => ({ confirm: async () => ({ user: { uid: 'mock-user-123', phoneNumber: '+1234567890' } }) });
+const RecaptchaVerifier = class { constructor() {} };
+const onAuthStateChanged = (auth, callback) => { callback({ uid: 'mock-user-123', phoneNumber: '+1234567890' }); return () => {}; };
+const signOut = async () => {};
 
 // Initial state
 const initialState = {

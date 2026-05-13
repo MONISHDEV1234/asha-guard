@@ -102,7 +102,7 @@ const Profile = () => {
   };
 
   const handleClearCache = async () => {
-    if (confirm('Are you sure you want to clear all cached data? This will remove all offline data.')) {
+    if (window.confirm('Are you sure you want to clear all cached data? This will remove all offline data.')) {
       const success = await clearCache();
       if (success) {
         alert('Cache cleared successfully!');

@@ -17,8 +17,8 @@ if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
     debug = os.environ.get('FLASK_ENV', 'development') == 'development'
     
-    print(f"🛡️ AshaGuard Backend Server starting on port {port}")
-    print(f"🔧 Debug mode: {debug}")
-    print(f"🌐 Environment: {os.environ.get('FLASK_ENV', 'development')}")
+    print(f"INFO: AshaGuard Backend Server starting on port {port}")
+    print(f"INFO: Debug mode: {debug}")
+    print(f"INFO: Environment: {os.environ.get('FLASK_ENV', 'development')}")
     
     app.run(host='0.0.0.0', port=port, debug=debug)

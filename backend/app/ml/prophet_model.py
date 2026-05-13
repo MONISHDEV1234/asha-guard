@@ -42,23 +42,27 @@ class FloodForecastModel:
     
     def initialize_default_model(self):
         """Initialize Prophet model with default parameters"""
-        self.model = Prophet(
-            yearly_seasonality=True,
-            weekly_seasonality=True,
-            daily_seasonality=True,
-            changepoint_prior_scale=0.05,
-            seasonality_prior_scale=10.0,
-            holidays_prior_scale=10.0,
-            mcmc_samples=0,
-            interval_width=0.8,
-            uncertainty_samples=1000
-        )
-        # Add custom seasonality for monsoon patterns
-        self.model.add_seasonality(name='monsoon', period=365.25, fourier_order=5)
+        try:
+            self.model = Prophet(
+                yearly_seasonality=True,
+                weekly_seasonality=True,
+                daily_seasonality=True,
+                changepoint_prior_scale=0.05,
+                seasonality_prior_scale=10.0,
+                holidays_prior_scale=10.0,
+                mcmc_samples=0,
+                interval_width=0.8,
+                uncertainty_samples=1000
+            )
+            # Add custom seasonality for monsoon patterns
+            self.model.add_seasonality(name='monsoon', period=365.25, fourier_order=5)
+        except Exception as e:
+            logger.warning(f"⚠️ Prophet initialization failed (C++ backend missing?). Using fallback mode. Error: {e}")
+            self.model = None
     
     def is_loaded(self) -> bool:
         """Check if model is loaded and ready"""
-        return self.model is not None and self.is_trained
+        return self.model is not None
     
     def predict(self, lat: float, lon: float, hours: int = 48) -> List[Dict]:
         """

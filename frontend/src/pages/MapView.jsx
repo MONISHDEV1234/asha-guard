@@ -21,8 +21,11 @@ Icon.Default.mergeOptions({
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.3/images/marker-shadow.png',
 });
 
+const DEFAULT_CENTER = { latitude: 9.4981, longitude: 76.3388, accuracy: 0 }; // Alappuzha, Kerala
+
 const MapView = () => {
-  const { currentPosition, startTracking, isTracking } = useLocation();
+  const { currentPosition: actualPosition, startTracking, isTracking } = useLocation();
+  const currentPosition = actualPosition || DEFAULT_CENTER;
   const { isOnline, cacheRouteData, getCachedRoutes } = useOffline();
   
   const [map, setMap] = useState(null);
@@ -35,16 +38,21 @@ const MapView = () => {
   
   const mapRef = useRef();
 
-  // Map styles
   const mapStyles = {
-    streets: `https://api.mapbox.com/styles/v1/mapbox/streets-v11/tiles/{z}/{x}/{y}?access_token=${process.env.REACT_APP_MAPBOX_TOKEN || 'YOUR_MAPBOX_TOKEN'}`,
-    satellite: `https://api.mapbox.com/styles/v1/mapbox/satellite-v9/tiles/{z}/{x}/{y}?access_token=${process.env.REACT_APP_MAPBOX_TOKEN || 'YOUR_MAPBOX_TOKEN'}`,
-    dark: `https://api.mapbox.com/styles/v1/mapbox/dark-v10/tiles/{z}/{x}/{y}?access_token=${process.env.REACT_APP_MAPBOX_TOKEN || 'YOUR_MAPBOX_TOKEN'}`
+    streets: `https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}`,
+    osm: `https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png`,
+    satellite: `https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}`,
+    dark: `https://cartodb-basemaps-{s}.global.ssl.fastly.net/dark_all/{z}/{x}/{y}.png`
   };
 
   useEffect(() => {
     if (currentPosition && map) {
-      map.setView([currentPosition.latitude, currentPosition.longitude], 15);
+      // In react-leaflet v4, map is stored in map.current if we used useRef, 
+      // but if we used ref={setMap}, map is the instance.
+      const mapInstance = map.current || map;
+      if (mapInstance && typeof mapInstance.setView === 'function') {
+        mapInstance.setView([currentPosition.latitude, currentPosition.longitude], 15);
+      }
     }
   }, [currentPosition, map]);
 
@@ -208,9 +216,10 @@ const MapView = () => {
               onChange={(e) => setMapStyle(e.target.value)}
               className="px-3 py-2 border border-gray-300 rounded-md text-sm"
             >
-              <option value="streets">Streets</option>
+              <option value="streets">Google Streets</option>
+              <option value="osm">OpenStreetMap</option>
               <option value="satellite">Satellite</option>
-              <option value="dark">Dark</option>
+              <option value="dark">Dark Mode</option>
             </select>
 
             {/* Download Maps Button */}
@@ -239,19 +248,18 @@ const MapView = () => {
       </div>
 
       {/* Map Container */}
-      <div className="flex-1 relative">
-        {currentPosition ? (
+      <div className="flex-1 relative bg-gray-100 z-0">
+        {currentPosition && (
           <MapContainer
             center={[currentPosition.latitude, currentPosition.longitude]}
             zoom={15}
             style={{ height: '100%', width: '100%' }}
-            ref={mapRef}
-            whenCreated={setMap}
-            onclick={handleMapClick}
+            ref={setMap}
+            onClick={handleMapClick}
           >
             <TileLayer
               url={mapStyles[mapStyle]}
-              attribution='&copy; <a href="https://www.mapbox.com/">Mapbox</a>'
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             />
 
             {/* Current Position */}
@@ -344,50 +352,39 @@ const MapView = () => {
               </Marker>
             ))}
           </MapContainer>
-        ) : (
-          <div className="flex items-center justify-center h-full bg-gray-100">
-            <div className="text-center">
-              <Navigation className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <p className="text-gray-600">Waiting for GPS signal...</p>
-              <button
-                onClick={() => startTracking(true)}
-                className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-md"
-              >
-                Enable GPS
-              </button>
-            </div>
-          </div>
         )}
 
         {/* Route Info Panel */}
         {safeRoute && (
-          <div className="absolute top-4 left-4 bg-white rounded-lg shadow-lg p-4 max-w-sm">
-            <h3 className="font-medium text-gray-900 mb-2">Route Information</h3>
-            <div className="space-y-2 text-sm">
-              <div className="flex justify-between">
-                <span className="text-gray-600">Distance:</span>
-                <span className="font-medium">{safeRoute.distance_km} km</span>
+          <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-md rounded-xl shadow-2xl p-5 max-w-sm border border-white/20 z-[1000]">
+            <h3 className="font-bold text-gray-900 mb-3 flex items-center">
+              <Navigation className="h-5 w-5 mr-2 text-blue-600"/> Route Information
+            </h3>
+            <div className="space-y-3 text-sm">
+              <div className="flex justify-between items-center bg-gray-50/50 p-2 rounded-lg">
+                <span className="text-gray-600 font-medium">Distance:</span>
+                <span className="font-bold text-gray-900">{safeRoute.distance_km} km</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">Duration:</span>
-                <span className="font-medium">{safeRoute.duration_minutes} min</span>
+              <div className="flex justify-between items-center bg-gray-50/50 p-2 rounded-lg">
+                <span className="text-gray-600 font-medium">Duration:</span>
+                <span className="font-bold text-gray-900">{safeRoute.duration_minutes} min</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">Safety Score:</span>
-                <span className="font-medium">{(safeRoute.safety_score * 100).toFixed(1)}%</span>
+              <div className="flex justify-between items-center bg-blue-50 p-2 rounded-lg border border-blue-100">
+                <span className="text-blue-800 font-medium">Safety Score:</span>
+                <span className="font-bold text-blue-700">{(safeRoute.safety_score * 100).toFixed(1)}%</span>
               </div>
             </div>
             {safeRoute.risk_areas?.length > 0 && (
-              <div className="mt-3 pt-3 border-t border-gray-200">
-                <p className="text-sm text-gray-600 mb-1">Risk Areas: {safeRoute.risk_areas.length}</p>
-                <div className="space-y-1">
+              <div className="mt-4 pt-4 border-t border-gray-200">
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Risk Areas ({safeRoute.risk_areas.length})</p>
+                <div className="space-y-2">
                   {safeRoute.risk_areas.slice(0, 3).map((area, index) => (
-                    <div key={index} className="flex items-center text-xs">
+                    <div key={index} className="flex items-center text-xs bg-red-50 p-2 rounded-md border border-red-100">
                       <AlertTriangle 
-                        className="h-3 w-3 mr-1" 
+                        className="h-4 w-4 mr-2" 
                         style={{ color: getRiskColor(area.risk_level) }}
                       />
-                      <span>{area.risk_level} risk at position {area.position + 1}</span>
+                      <span className="font-medium text-gray-800">{area.risk_level} risk at position {area.position + 1}</span>
                     </div>
                   ))}
                 </div>

@@ -20,9 +20,8 @@ import Profile from './pages/Profile';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 
 // Styles
-import './App.css';
+import './output.css';
 import 'leaflet/dist/leaflet.css';
-import 'react-hot-toast/dist/index.css';
 
 // Create React Query client
 const queryClient = new QueryClient({
